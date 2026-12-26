@@ -4,7 +4,10 @@ import json
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
+from voltiq.ingest import ROOT
 from voltiq.range_estimate import remaining_km
 from voltiq.snapshot import BUNDLE
 
@@ -43,3 +46,11 @@ def scenario(
 ):
     """Estimate kilometres at a fixed Wh/km, assuming a usable capacity in kWh."""
     return {"km": remaining_km(charge, capacity, efficiency, reserve)}
+
+
+app.mount("/assets", StaticFiles(directory=ROOT / "web"), name="assets")
+
+
+@app.get("/", include_in_schema=False)
+def dashboard():
+    return FileResponse(ROOT / "web" / "index.html")

@@ -17,3 +17,17 @@ def test_scenario_validation():
         assert client.get("/api/range?charge=90&efficiency=200").json() == {"km": 80}
         assert client.get("/api/range?charge=123&efficiency=100").status_code == 422
         assert client.get("/api/range?charge=50&efficiency=0").status_code == 422
+
+
+def test_dashboard_and_portable_export():
+    from voltiq.offline import render
+
+    with TestClient(app) as client:
+        assert 'id="plot"' in client.get("/").text
+        assert client.get("/assets/app.js").status_code == 200
+        assert client.get("/assets/style.css").status_code == 200
+    exported = render()
+    assert "/assets/" not in exported
+    assert "window.VOLT_DATA=" in exported
+    assert "Copyright (c) 2026 Aftab Ansari" in exported
+    assert "CC BY 4.0" in exported

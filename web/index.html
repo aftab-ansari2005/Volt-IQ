@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Volt IQ · EV drive analytics</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/assets/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand">
+          <svg viewBox="0 0 38 38" aria-hidden="true">
+            <path fill="#b5fa59" d="M0 4h9l7 19L29 4h9L17 35h-5z" />
+            <path fill="white" d="M13 4h11l-8 12z" /></svg
+          >Volt IQ
+        </div>
+        <nav aria-label="Views">
+          <button data-tab="drive">Drive explorer</button
+          ><button data-tab="trips">Trip analysis</button
+          ><button data-tab="battery">Battery checks</button>
+        </nav>
+        <span class="tag"><i></i> BMW i3 · 70 trips</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <p id="status" role="status">Loading recorded drives…</p>
+      <section id="drive" hidden>
+        <div class="headline">
+          <div>
+            <div class="eyebrow">Telemetry replay</div>
+            <h1 id="driveName">Drive explorer</h1>
+            <div class="meta" id="meta"></div>
+          </div>
+          <div class="switch">
+            <button id="prev" aria-label="Previous drive">‹</button
+            ><select id="picker" aria-label="Choose drive"></select
+            ><button id="next" aria-label="Next drive">›</button>
+          </div>
+        </div>
+        <div class="stats" id="stats"></div>
+        <div class="grid">
+          <article class="chartBox">
+            <div class="row">
+              <h2>Drive signals</h2>
+              <select id="signal" aria-label="Signal">
+                <option value="1">Speed</option>
+                <option value="2">Battery charge</option>
+                <option value="4">Power</option>
+                <option value="5">Voltage</option>
+                <option value="6">Battery temperature</option>
+              </select>
+            </div>
+            <div class="row legend">
+              <span id="series"></span><strong id="current"></strong>
+            </div>
+            <div
+              id="plot"
+              aria-label="Drive signal chart. Use the time slider to explore."
+            ></div>
+            <div class="transport">
+              <button id="play" aria-label="Play replay">▶</button
+              ><output id="elapsed"></output>
+              <input
+                type="range"
+                min="0"
+                value="0"
+                id="seek"
+                aria-label="Replay position"
+              />
+              <span id="duration"></span
+              ><select id="rate" aria-label="Playback speed">
+                <option value="1">1×</option>
+                <option value="10">10×</option>
+                <option value="30" selected>30×</option>
+                <option value="60">60×</option>
+              </select>
+            </div>
+            <div class="instant" id="instant"></div>
+          </article>
+          <article class="range">
+            <div class="row">
+              <h2>Range estimate</h2>
+              <span class="badge">Scenario</span>
+            </div>
+            <div class="km"><strong id="km"></strong> km</div>
+            <div id="basis"></div>
+            <div id="batteryBar" aria-hidden="true"></div>
+            <div class="row small">
+              <span id="soc"></span><span id="buffer"></span>
+            </div>
+            <div class="adjust">
+              <label for="capacity">Usable capacity <b id="capText"></b></label
+              ><input
+                id="capacity"
+                type="range"
+                min="10"
+                max="50"
+                step="0.5"
+                value="20"
+              />
+              <label for="reserve">Charge reserve <b id="resText"></b></label
+              ><input id="reserve" type="range" min="0" max="40" value="10" />
+            </div>
+            <p class="small">
+              Uses estimated charge and energy use over the last five minutes.
+              Assumes constant efficiency. For exploration only.
+            </p>
+          </article>
+        </div>
+        <p id="quality" class="note"></p>
+      </section>
+      <section id="trips" hidden>
+        <div class="headline">
+          <div>
+            <div class="eyebrow">Seasonal comparison</div>
+            <h1>Trip analysis</h1>
+            <span class="meta">One BMW i3 · Munich, Germany · 2019–20</span>
+          </div>
+          <button id="download" class="light">Export CSV ↓</button>
+        </div>
+        <article id="compare"></article>
+        <article class="tableCard">
+          <div class="row">
+            <h2 id="match"></h2>
+            <div class="row">
+              <select id="filter" aria-label="Filter by season">
+                <option>All seasons</option>
+                <option>Summer</option>
+                <option>Winter</option></select
+              ><select id="sort" aria-label="Sort trips">
+                <option value="trip">Trip ID</option>
+                <option value="km">Longest first</option>
+                <option value="wh_km">Highest Wh/km</option>
+              </select>
+            </div>
+          </div>
+          <div id="table" class="scroll"></div>
+        </article>
+      </section>
+      <section id="battery" hidden>
+        <div class="headline">
+          <div>
+            <div class="eyebrow">Signal quality</div>
+            <h1>Battery checks</h1>
+            <span class="meta"
+              >Inspect charge estimates and changes under load.</span
+            >
+          </div>
+        </div>
+        <div id="validation" class="stats"></div>
+        <article>
+          <h2>Observed charging intervals</h2>
+          <p>
+            Stationary input above 3 kW for at least 30 seconds. The recordings
+            can end before charging finishes.
+          </p>
+          <div class="scroll" id="sessions"></div>
+        </article>
+        <article>
+          <h2>Voltage drops under load</h2>
+          <p id="method"></p>
+          <div class="scroll" id="events"></div>
+        </article>
+        <article>
+          <h2>Excluded intervals</h2>
+          <p>
+            Voltage and current repeated for at least 30 seconds while the
+            charge reading was missing. These intervals are excluded from the
+            analysis and replay.
+          </p>
+          <div class="scroll" id="excluded"></div>
+        </article>
+      </section>
+    </main>
+    <footer class="wrap">
+      Volt IQ · Recorded telemetry, sampled every five seconds with additional
+      event frames. Data adapted from
+      <a href="https://doi.org/10.21227/6JR9-5235"
+        >Steinstraeter, Buberger &amp; Trifonov (2020)</a
+      >
+      · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+    </footer>
+    <script src="/assets/app.js"></script>
+  </body>
+</html>
