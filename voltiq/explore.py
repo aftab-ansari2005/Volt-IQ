@@ -5,14 +5,30 @@ import duckdb
 from voltiq.ingest import CACHE, LOG, build
 
 
+def frozen(rows):
+    """Locate sustained exact repeats of electrical signals with no SoC reading."""
+    keys = rows[["trip", "volts", "amps"]]
+    change = (
+        keys.ne(keys.shift()).any(axis=1) | rows.charge.notna() | rows.charge.shift().notna()
+    )
+    return rows.charge.isna() & rows.samples.groupby(change.cumsum()).transform("sum").ge(300)
+
+
 def load():
     if not LOG.exists():
         build()
     with duckdb.connect() as db:
         rows = db.read_parquet(str(LOG)).order("trip, sec").df()
+    stale = frozen(rows)
+    rows.loc[stale].groupby("trip").agg(
+        start=("sec", "min"), end=("sec", "max"), samples=("samples", "sum")
+    ).to_csv(CACHE / "excluded.csv")
+    rows = rows.loc[~stale].reset_index(drop=True)
     # Isolate sustained power into a stationary pack, excluding short braking events.
     incoming = rows.parked & (rows.watts < -3000)
-    boundary = incoming.ne(incoming.shift()) | rows.trip.ne(rows.trip.shift())
+    boundary = (
+        incoming.ne(incoming.shift()) | rows.trip.ne(rows.trip.shift()) | rows.sec.diff().ne(1)
+    )
     runs = boundary.cumsum()
     rows["plug"] = incoming & rows.samples.groupby(runs).transform("sum").ge(300)
     return rows

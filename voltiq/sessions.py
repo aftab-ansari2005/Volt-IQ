@@ -4,7 +4,7 @@ from voltiq.explore import load
 
 
 def sessions(log):
-    new = log.trip.ne(log.trip.shift()) | log.plug.ne(log.plug.shift())
+    new = log.sec.diff().ne(1) | log.trip.ne(log.trip.shift()) | log.plug.ne(log.plug.shift())
     block = new.cumsum()
     hits = log.loc[log.plug]
     episodes = hits.groupby(block.loc[hits.index]).agg(
